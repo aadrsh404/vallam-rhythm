@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
+    <meta
+      name="description"
+      content="Vallam Rhythm — A 2D rhythm-racing browser game celebrating Kerala's iconic Onam snake boat race (Vallam Kali)."
+    />
+    <meta name="theme-color" content="#0d3b38" />
+    <title>Vallam Rhythm — Kerala Snake Boat Race</title>
+    <link rel="stylesheet" href="./styles/main.css" />
+  </head>
+  <body>
+    <main id="app" class="app-shell">
+      <!-- Live Responsive Game Canvas -->
+      <canvas id="game-canvas" aria-label="Vallam Rhythm snake boat race canvas"></canvas>
+
+      <!-- Minimal In-Race HUD -->
+      <header id="race-hud" class="race-hud hidden" aria-live="polite">
+        <div class="hud-left">
+          <div class="hud-chip pos-chip">
+            <span class="chip-label">POS</span>
+            <span id="hud-position" class="chip-value">1st</span>
+          </div>
+          <div class="hud-chip sync-chip">
+            <div class="sync-top">
+              <span class="chip-label">SYNC</span>
+              <span id="hud-sync-val" class="chip-mini">60%</span>
+            </div>
+            <div class="meter-track" role="progressbar" aria-label="Crew Sync Meter" aria-valuemin="0" aria-valuemax="100">
+              <div id="hud-sync-fill" class="meter-fill"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="hud-center">
+          <div class="hud-chip timer-chip">
+            <span id="hud-timer" class="timer-value">00.0s</span>
+            <span id="hud-streak" class="streak-badge">0×</span>
+          </div>
+          <div id="hud-boost-banner" class="boost-banner hidden">CHUNDAN SURGE!</div>
+        </div>
+
+        <div class="hud-right">
+          <button id="btn-mute" class="icon-btn" type="button" aria-label="Toggle mute" title="Mute (M)">🔊</button>
+          <button id="btn-pause" class="icon-btn" type="button" aria-label="Pause game" title="Pause (Esc / P)">⏸</button>
+        </div>
+      </header>
+
+      <!-- Countdown Overlay (3 - 2 - 1 - ROW!) -->
+      <div id="countdown-overlay" class="countdown-overlay hidden" aria-live="assertive">
+        <div id="countdown-number" class="countdown-number">3</div>
+        <div id="countdown-sub" class="countdown-sub">Listen to the Chenda…</div>
+      </div>
+
+      <!-- Mobile / Pointer Touch Controls -->
+      <div id="touch-controls" class="touch-controls hidden" aria-label="Touch controls">
+        <button id="btn-steer-left" class="touch-btn steer-btn" type="button" aria-label="Steer Left">◀</button>
+        <button id="btn-beat-tap" class="touch-btn row-btn" type="button" aria-label="Row on beat">
+          <span class="row-btn-main">ROW</span>
+          <span class="row-btn-sub">SPACE / TAP</span>
+        </button>
+        <button id="btn-steer-right" class="touch-btn steer-btn" type="button" aria-label="Steer Right">▶</button>
+      </div>
+
+      <!-- Start Menu Overlay -->
+      <section id="menu-overlay" class="overlay menu-overlay" role="dialog" aria-modal="true" aria-labelledby="game-title">
+        <div class="overlay-card menu-card">
+          <div class="eyebrow">ONAM · VALLAM KALI</div>
+          <h1 id="game-title" class="title-heading">VALLAM RHYTHM</h1>
+          <p class="title-subtitle">
+            Row your <em>Chundan Vallam</em> to the beat of the Chenda drum through the lush emerald backwaters of Kerala.
+          </p>
+
+          <div id="race-selector" class="race-preview-strip" aria-label="Select race">
+            <button class="race-pill active" type="button" data-race-index="0">
+              <span class="race-num">RACE 1</span>
+              <span class="race-name">Aranmula Morning</span>
+              <span class="race-bpm">96 BPM · Morning</span>
+            </button>
+            <button class="race-pill locked" type="button" data-race-index="1" disabled>
+              <span class="race-num">RACE 2</span>
+              <span class="race-name">Punnamada Clash</span>
+              <span class="race-bpm">🔒 Finish Race 1</span>
+            </button>
+            <button class="race-pill locked" type="button" data-race-index="2" disabled>
+              <span class="race-num">RACE 3</span>
+              <span class="race-name">Onam Grand Finale</span>
+              <span class="race-bpm">🔒 Finish Race 2</span>
+            </button>
+          </div>
+
+          <div class="btn-row">
+            <button id="btn-start" class="btn-primary" type="button">Start Race 1</button>
+            <button id="btn-tutorial" class="btn-secondary" type="button">How to Play</button>
+            <button id="btn-menu-mute" class="btn-secondary" type="button">Sound: On</button>
+          </div>
+
+          <p id="menu-best-time" class="best-time-note">Best Time: —</p>
+          <p class="unlock-helper">
+            Finish each race to unlock the next — or
+            <button id="btn-unlock-all" class="text-link-btn" type="button">unlock all races</button>
+            to test them now.
+          </p>
+        </div>
+      </section>
+
+      <!-- Short Tutorial Overlay -->
+      <section id="tutorial-overlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="tutorial-title">
+        <div class="overlay-card tutorial-card">
+          <div class="eyebrow">QUICK GUIDE</div>
+          <h2 id="tutorial-title" class="panel-heading">Row in Sync to Win</h2>
+          <div class="tutorial-grid">
+            <div class="tut-item">
+              <div class="tut-key">SPACE / TAP</div>
+              <p>Hit on the beat when the glowing drum marker reaches the gold ring. <strong>Perfect</strong> &amp; <strong>Good</strong> boost Crew Sync and speed.</p>
+            </div>
+            <div class="tut-item">
+              <div class="tut-key">← / → or A / D</div>
+              <p>Steer past floating <strong>logs</strong> and sweeping <strong>waves</strong>. On mobile, use the bottom arrow buttons.</p>
+            </div>
+            <div class="tut-item">
+              <div class="tut-key">10× PERFECT</div>
+              <p>Chain 10 Perfect strokes in a row to unleash <strong>Chundan Surge</strong> — golden speed boost and roaring crowd!</p>
+            </div>
+          </div>
+          <div class="btn-row">
+            <button id="btn-tut-start" class="btn-primary" type="button">Got It — Race!</button>
+            <button id="btn-tut-back" class="btn-secondary" type="button">Back</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Pause Overlay -->
+      <section id="pause-overlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="pause-title">
+        <div class="overlay-card compact-card">
+          <div class="eyebrow">RACE PAUSED</div>
+          <h2 id="pause-title" class="panel-heading">Catch Your Breath</h2>
+          <div class="btn-col">
+            <button id="btn-resume" class="btn-primary" type="button">Resume Race</button>
+            <button id="btn-pause-restart" class="btn-secondary" type="button">Restart Race</button>
+            <button id="btn-pause-menu" class="btn-secondary" type="button">Main Menu</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Finish / Results Overlay with Procedural Pookalam -->
+      <section id="results-overlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="results-title">
+        <div class="overlay-card results-card">
+          <canvas id="pookalam-canvas" width="220" height="220" class="pookalam-canvas" aria-label="Onam Pookalam floral mandala"></canvas>
+          <div id="results-eyebrow" class="eyebrow">FINISH · HAPPY ONAM</div>
+          <h2 id="results-title" class="panel-heading">1st Place!</h2>
+          <p id="results-subtitle" class="title-subtitle">The backwaters erupt in cheers for your crew.</p>
+
+          <div class="stats-grid">
+            <div class="stat-box">
+              <span class="stat-label">Time</span>
+              <span id="res-time" class="stat-val">00.0s</span>
+            </div>
+            <div class="stat-box">
+              <span class="stat-label">Best</span>
+              <span id="res-best" class="stat-val">00.0s</span>
+            </div>
+            <div class="stat-box">
+              <span class="stat-label">Accuracy</span>
+              <span id="res-accuracy" class="stat-val">0%</span>
+            </div>
+            <div class="stat-box">
+              <span class="stat-label">Max Streak</span>
+              <span id="res-streak" class="stat-val">0</span>
+            </div>
+          </div>
+
+          <p id="res-breakdown" class="breakdown-line">Perfect: 0 · Good: 0 · Miss: 0</p>
+
+          <div class="btn-row">
+            <button id="btn-next-race" class="btn-primary hidden" type="button">Next Race →</button>
+            <button id="btn-race-again" class="btn-primary" type="button">Race Again</button>
+            <button id="btn-results-menu" class="btn-secondary" type="button">Main Menu</button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>
