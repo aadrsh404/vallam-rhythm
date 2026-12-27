@@ -13,7 +13,7 @@ Submitted for **Round 2 — Festival-Based Game Development Challenge** *(Team U
 
 ## Live Links
 
-- **Deployed Game Link:** https://aadrsh404.github.io/vallam-rhythm/
+- **Deployed Game Link:** https://vallam-rhythm.onrender.com/
 - **Public GitHub Repository:** https://github.com/aadrsh404/vallam-rhythm
 
 ---
